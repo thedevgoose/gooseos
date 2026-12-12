@@ -30,6 +30,9 @@ hl.monitor({
     scale    = "auto",
 })
 
+-- Per-monitor layout written by nwg-displays (overrides the catch-all above)
+require("monitors")
+
 
 ---------------------
 ---- MY PROGRAMS ----

@@ -1,88 +1,62 @@
+// GooseOS Quickshell entry point. `qs` loads this file.
+// Pieces: Theme.qml (colours), Bar.qml (one per monitor).
 import Quickshell
-import Quickshell.Wayland
 import Quickshell.Io
-import Quickshell.Hyprland
+import Quickshell.Services.Pipewire
 import QtQuick
-import QtQuick.Layouts
 
-PanelWindow {
-    id: root
+ShellRoot {
+    id: shell
 
-    property color colBg: "#1a1b26"
-    property color colFg: "#a9b1d6"
-    property color colMuted: "#444b6a"
-    property color colCyan: "#0db9d7"
-    property color colBlue: "#7aa2f7"
-    property color colYellow: "#e0af68"
-    property string fontFamily: "JetBrainsMono Nerd Font"
-    property int fontSize: 10
+    // Pipewire only fills in volume/mute for nodes that are tracked
+    PwObjectTracker {
+        objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]
+    }
 
-    // System data
-    property int cpuUsage: 0
-    property int memUsage: 0
-    property var lastCpuIdle: 0
-    property var lastCpuTotal: 0
+    // System stats, polled once and shared by every bar
+    Scope {
+        id: sysStats
+        property int cpuUsage: 0
+        property int memUsage: 0
+        property real lastCpuIdle: 0
+        property real lastCpuTotal: 0
 
-    // Processes and timers here...
-    anchors.top: true
-    anchors.left: true
-    anchors.right: true
-    implicitHeight: 30
-    color: root.colBg
-
-    RowLayout {
-        anchors.fill: parent
-        anchors.margins: 5
-        spacing: 5
-
-        // Workspaces
-        Repeater {
-            model: 9
-            Text {
-                property var ws: Hyprland.workspaces.values.find(w => w.id === index + 1)
-                property bool isActive: Hyprland.focusedWorkspace?.id === (index + 1)
-                text: index + 1
-                color: isActive ? root.colCyan : (ws ? root.colBlue : root.colMuted)
-                font { family: root.fontFamily; pixelSize: root.fontSize; bold: true }
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: Hyprland.dispatch("workspace " + (index + 1))
+        // CPU: compare idle vs total jiffies since the last poll
+        Process {
+            id: cpuProc
+            command: ["head", "-1", "/proc/stat"]
+            stdout: SplitParser {
+                onRead: data => {
+                    const p = data.trim().split(/\s+/).slice(1, 9).map(Number)
+                    const idle = p[3] + p[4]
+                    const total = p.reduce((a, b) => a + b, 0)
+                    if (sysStats.lastCpuTotal > 0 && total > sysStats.lastCpuTotal)
+                        sysStats.cpuUsage = Math.round(100 * (1 - (idle - sysStats.lastCpuIdle) / (total - sysStats.lastCpuTotal)))
+                    sysStats.lastCpuIdle = idle
+                    sysStats.lastCpuTotal = total
                 }
             }
         }
 
-        Item { Layout.fillWidth: true }
-
-        // CPU
-        Text {
-            text: "CPU: " + cpuUsage + "%"
-            color: root.colYellow
-            font { family: root.fontFamily; pixelSize: root.fontSize; bold: true }
+        // MEM: (total - available) / total
+        Process {
+            id: memProc
+            command: ["awk", "/^MemTotal/ {t=$2} /^MemAvailable/ {a=$2} END {printf \"%d\\n\", (t-a)*100/t}", "/proc/meminfo"]
+            stdout: SplitParser { onRead: data => sysStats.memUsage = parseInt(data) }
         }
 
-        Rectangle { width: 1; height: 10; color: root.colMuted }
-
-        // Memory
-        Text {
-            text: "Mem: " + memUsage + "%"
-            color: root.colCyan
-            font { family: root.fontFamily; pixelSize: root.fontSize; bold: true }
+        Timer {
+            interval: 2000
+            running: true
+            repeat: true
+            triggeredOnStart: true
+            onTriggered: { cpuProc.running = true; memProc.running = true }
         }
+    }
 
-        Rectangle { width: 1; height: 10; color: root.colMuted }
-
-        // Clock
-        Text {
-            id: clock
-            color: root.colBlue
-            font { family: root.fontFamily; pixelSize: root.fontSize; bold: true }
-            text: Qt.formatDateTime(new Date(), "ddd, MMM dd - HH:mm")
-            Timer {
-                interval: 1000
-                running: true
-                repeat: true
-                onTriggered: clock.text = Qt.formatDateTime(new Date(), "ddd, MMM dd - HH:mm")
-            }
-        }
+    // One bar per monitor
+    Variants {
+        model: Quickshell.screens
+        Bar { stats: sysStats }
     }
 }
