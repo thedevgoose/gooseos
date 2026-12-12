@@ -41,7 +41,7 @@ require("monitors")
 -- Set programs that you use
 local terminal    = "foot"
 local fileManager = "dolphin"
-local menu        = "wofi --show drun"
+local menu        = "qs ipc call launcher toggle"   -- Quickshell launcher (old: "wofi --show drun")
 
 
 -------------------
