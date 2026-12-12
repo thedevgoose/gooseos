@@ -55,7 +55,9 @@ local menu        = "qs ipc call launcher toggle"   -- Quickshell launcher (old:
 --
 hl.on("hyprland.start", function () 
    hl.exec_cmd("nm-applet")
-   hl.exec_cmd("hyprpaper")
+   -- VM ONLY: hyprpaper crashes in VMware, Quickshell draws the wallpaper there instead.
+   -- On real hardware this just runs hyprpaper. (Plain "hyprpaper" once the VM is gone.)
+   hl.exec_cmd("grep -q VMware /sys/class/dmi/id/sys_vendor || hyprpaper")
    hl.exec_cmd("env QT_QUICK_BACKEND=software qs")
 end)
 

@@ -55,6 +55,16 @@ ShellRoot {
         }
     }
 
+    // ---- VM ONLY: wallpaper fallback (hyprpaper crashes in VMware) ----
+    // Turns itself on only when the machine reports VMware as its vendor.
+    Wallpaper { id: vmWallpaper }
+    Process {
+        running: true
+        command: ["cat", "/sys/class/dmi/id/sys_vendor"]
+        stdout: SplitParser { onRead: data => vmWallpaper.enabled = data.indexOf("VMware") >= 0 }
+    }
+    // ---- end VM ONLY ----
+
     // Audio dropdown: one shared panel for all bars
     AudioPanel { id: audioPanel }
 
