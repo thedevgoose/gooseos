@@ -23,8 +23,8 @@ and do not copy the HTML.
 Keep one accent variable so the colour can be swapped in one place.
 Dim text must stay readable (about 4.5:1 on the panel).
 
-Typography: **JetBrains Mono** (the Nerd Font variant is installed: `JetBrainsMono Nerd Font`).
-Body 13px. Labels 11px, UPPERCASE, letter-spacing about 0.1em. Clock 60px bold. Square corners everywhere (rounding 0).
+Typography: **IBM 3270** (`3270 Nerd Font Mono`; `3270 Nerd Font Propo` for proportional UI text), the system default via fontconfig.
+It only has a Regular weight. It renders smaller than JetBrains Mono, so sizes are bumped: body 15px, labels 13px, UPPERCASE, letter-spacing about 0.1em. Clock 60px bold. Square corners everywhere (rounding 0).
 
 Labels are bracketed and uppercase, e.g. `[ TERMINAL ]`, `[ AUDIO // LEVELS ]`. Status tags are `[OK]` / `[!!]`.
 Bars are segmented blocks (8px segments, 3px gaps), not smooth sliders.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the GooseOS emblem PNG from nixos/goose-art.txt.
 
-The first 29 lines of the ASCII art are drawn in JetBrains Mono, filled with the
+The first 29 lines of the ASCII art are drawn in 3270 Nerd Font Mono, filled with the
 135deg orange -> pink -> teal gradient, on a transparent background.
 '@' is the light background in the art, so those cells are left empty.
 
@@ -23,10 +23,9 @@ STOPS = [(0xFF, 0x8A, 0x1F), (0xFF, 0x4F, 0xA3), (0x2E, 0xE6, 0xC5)]
 
 
 def find_font():
-    hits = glob.glob("/nix/store/*nerd-fonts-jetbrains-mono*/share/fonts/truetype/NerdFonts/JetBrainsMono/JetBrainsMonoNerdFont-Bold.ttf")
-    hits += glob.glob("/run/current-system/sw/share/X11/fonts/JetBrainsMonoNerdFont-Bold.ttf")
+    hits = glob.glob(str(ROOT / "dotfiles/fonts/.local/share/fonts/3270/3270NerdFontMono-Regular.ttf"))
     if not hits:
-        sys.exit("JetBrainsMono Nerd Font Bold not found")
+        sys.exit("3270 Nerd Font Mono not found in dotfiles/fonts")
     return hits[0]
 
 

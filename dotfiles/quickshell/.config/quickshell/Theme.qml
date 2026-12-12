@@ -23,10 +23,10 @@ Singleton {
     readonly property color gradB: "#ff4fa3"
     readonly property color gradC: "#2ee6c5"
 
-    readonly property string font: "JetBrainsMono Nerd Font"
-    readonly property int body:  13
-    readonly property int label: 11
-    readonly property real labelSpacing: 1.1   // ~0.1em at 11px
+    readonly property string font: "3270 Nerd Font Mono"
+    readonly property int body:  15
+    readonly property int label: 13
+    readonly property real labelSpacing: 1.3   // ~0.1em at 13px
 
     // Clock: the design uses Zulu (UTC) time, "22:52Z". Set false for local time.
     readonly property bool zulu: true

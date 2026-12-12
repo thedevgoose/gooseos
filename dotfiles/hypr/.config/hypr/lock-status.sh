@@ -3,7 +3,7 @@
 #   lock-status.sh status   -> "[OK] LINK UP · VPN UP          LOCKED SINCE 22:41Z"
 #   lock-status.sh battery  -> "GOOSE-01 · BAT 87% +"
 OK='#2ee6c5'; WARN='#ff4fa3'
-WIDTH=72   # characters across the access box (monospace)
+WIDTH=54   # characters across the access box (monospace)
 
 tag() { # tag <ok:0|1> <text>
     if [ "$1" = 1 ]; then printf "<span foreground='%s'>[OK]</span> %s" "$OK" "$2"

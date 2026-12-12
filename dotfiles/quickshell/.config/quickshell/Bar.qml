@@ -80,7 +80,7 @@ PanelWindow {
 
     RowLayout {
         anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-        spacing: 10
+        spacing: 8
 
         Stat { name: "CPU"; value: bar.stats.cpuUsage + "%" }
         Divider {}
