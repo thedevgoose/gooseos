@@ -1,5 +1,5 @@
 // GooseOS Quickshell entry point. `qs` loads this file.
-// Pieces: Theme.qml (colours), Bar.qml (one per monitor).
+// Pieces: Theme.qml (colours), Bar.qml (one per monitor), AudioPanel.qml (dropdown).
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
@@ -54,9 +54,18 @@ ShellRoot {
         }
     }
 
+    // Audio dropdown: one shared panel for all bars
+    AudioPanel { id: audioPanel }
+
+    // Toggle from outside: qs ipc call audio toggle
+    IpcHandler {
+        target: "audio"
+        function toggle(): void { audioPanel.toggle() }
+    }
+
     // One bar per monitor
     Variants {
         model: Quickshell.screens
-        Bar { stats: sysStats }
+        Bar { stats: sysStats; audio: audioPanel }
     }
 }
