@@ -284,6 +284,12 @@ hl.device({
 
 local mainMod = "ALT" -- Sets "Windows" key as main modifier
 
+-- ---- VM ONLY (VMware) -- on real hardware use: local lockCmd = "hyprlock" ----
+-- hyprlock crashes drawing the lock screen with the VM's GPU; software GL works.
+local lockCmd = "env LIBGL_ALWAYS_SOFTWARE=1 hyprlock"
+-- ---- end VM ONLY ----
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(lockCmd))
+
 -- Example binds, see https://wiki.hypr.land/configuring/core/binds/ for more
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
