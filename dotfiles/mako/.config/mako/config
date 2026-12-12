@@ -1,0 +1,23 @@
+# GooseOS "Flock Command" notifications
+font=JetBrainsMono Nerd Font 10
+background-color=#070d0dff
+text-color=#ffb000ff
+border-color=#503a07ff
+progress-color=over #503a07ff
+border-size=1
+border-radius=0
+padding=10,12
+margin=10
+outer-margin=6
+width=360
+icons=0
+default-timeout=8000
+format=<b>[ %a ]</b>\n%s\n<span color="#af7a03">%b</span>
+
+[urgency=low]
+text-color=#af7a03ff
+
+[urgency=critical]
+border-color=#ffb000ff
+default-timeout=0
+format=<b><span color="#ff4fa3">[!!]</span> [ %a ]</b>\n%s\n%b
