@@ -91,16 +91,27 @@ hl.env("HYPRCURSOR_SIZE", "24")
 -----------------------
 
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
+-- GooseOS "Flock Command" palette (see ~/gooseos/DESIGN.md)
+-- Hyprland colours are rgba(RRGGBBAA) strings or 0xAARRGGBB numbers (alpha first).
+local flock = {
+    orange = "rgba(ff8a1fff)",
+    pink   = "rgba(ff4fa3ff)",
+    teal   = "rgba(2ee6c5ff)",
+    line   = "rgba(503a07ff)",   -- accent at 30% over bg
+    glow   = 0x4D2EE6C5,         -- teal at 30% alpha
+}
+
 hl.config({
     general = {
         gaps_in  = 5,
-        gaps_out = 20,
+        gaps_out = 10,
 
         border_size = 2,
 
         col = {
-            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },
-            inactive_border = "rgba(595959aa)",
+            -- focused window: orange -> pink -> teal gradient
+            active_border   = { colors = { flock.orange, flock.pink, flock.teal }, angle = 135 },
+            inactive_border = flock.line,
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
@@ -113,25 +124,23 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 10,
-        rounding_power = 2,
+        rounding = 0,   -- square corners everywhere
 
-        -- Change transparency of focused and unfocused windows
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
 
+        -- teal glow around the focused window
         shadow = {
-            enabled      = true,
-            range        = 4,
-            render_power = 3,
-            color        = 0xee1a1a1a,
+            enabled        = true,
+            range          = 24,
+            render_power   = 2,
+            color          = flock.glow,
+            color_inactive = 0x00000000,
         },
 
+        -- the design is opaque, so blur is off (saves GPU in the VM too)
         blur = {
-            enabled   = true,
-            size      = 3,
-            passes    = 1,
-            vibrancy  = 0.1696,
+            enabled = false,
         },
     },
 
