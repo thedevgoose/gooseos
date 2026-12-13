@@ -53,7 +53,8 @@ local menu        = "qs ipc call launcher toggle"   -- Quickshell launcher (old:
 -- Autostart necessary processes (like notifications daemons, status bars, etc.)
 -- Or execute your favorite apps at launch like this:
 --
-hl.on("hyprland.start", function () 
+hl.on("hyprland.start", function ()
+   hl.exec_cmd("hyprctl setcursor GooseOS 24")  -- make sure the GooseOS arrow is active (see ENVIRONMENT VARIABLES)
    hl.exec_cmd("nm-applet")
    -- VM ONLY: hyprpaper crashes in VMware, Quickshell draws the wallpaper there instead.
    -- On real hardware this just runs hyprpaper. (Plain "hyprpaper" once the VM is gone.)
@@ -73,7 +74,11 @@ end)
 
 -- See https://wiki.hypr.land/configuring/core/environment-variables/
 
+-- GooseOS amber arrow (built by assets/cursor/make-cursor.sh, stowed from dotfiles/icons).
+-- Shapes it doesn't draw (text beam, hand, resize) fall back to Bibata-Modern-Classic.
+hl.env("XCURSOR_THEME", "GooseOS")
 hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_THEME", "GooseOS")
 hl.env("HYPRCURSOR_SIZE", "24")
 
 
