@@ -93,6 +93,7 @@ in
   virtualisation.vmware.guest.enable = true;
   # Without X11 enabled NixOS assumes "headless" and leaves out the clipboard agent.
   virtualisation.vmware.guest.headless = false;
+  # vm-clipboard-sync.sh also needs xclip + clipnotify (VM ONLY line in environment.systemPackages).
   # ---- end VM ONLY ----
 
   # --- Desktop ---
@@ -136,6 +137,9 @@ in
     # Basics
     foot discord fastfetch neovim vim git curl tree kitty vscodium firefox nodejs claude-code
     kdePackages.dolphin pavucontrol google-chrome
+
+    # VM ONLY: for ~/.config/hypr/vm-clipboard-sync.sh (host<->VM copy/paste)
+    xclip clipnotify
 
     # Desktop
     quickshell wofi hypridle hyprpaper mako brightnessctl grim slurp wl-clipboard

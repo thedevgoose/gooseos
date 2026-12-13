@@ -59,10 +59,11 @@ hl.on("hyprland.start", function ()
    -- On real hardware this just runs hyprpaper. (Plain "hyprpaper" once the VM is gone.)
    hl.exec_cmd("grep -q VMware /sys/class/dmi/id/sys_vendor || hyprpaper")
    hl.exec_cmd("env QT_QUICK_BACKEND=software qs")
-   -- VM ONLY: VMware clipboard agent (host<->VM copy/paste). It talks X11, so it runs
-   -- through XWayland and Hyprland passes the clipboard on to Wayland apps.
-   -- Does nothing on real hardware; delete this line once the VM is gone.
-   hl.exec_cmd("grep -q VMware /sys/class/dmi/id/sys_vendor && vmware-user-suid-wrapper")
+   -- VM ONLY: VMware clipboard agent (host<->VM copy/paste). It only talks X11 (forced here,
+   -- through XWayland), and vm-clipboard-sync.sh copies its clipboard to/from Wayland apps.
+   -- Does nothing on real hardware; delete these lines once the VM is gone.
+   hl.exec_cmd("grep -q VMware /sys/class/dmi/id/sys_vendor && env -u WAYLAND_DISPLAY GDK_BACKEND=x11 vmware-user-suid-wrapper")
+   hl.exec_cmd("grep -q VMware /sys/class/dmi/id/sys_vendor && ~/.config/hypr/vm-clipboard-sync.sh")
 end)
 
 
