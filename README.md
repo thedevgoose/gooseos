@@ -110,6 +110,9 @@ In `dotfiles/hypr/.config/hypr/`:
 - **`hyprland.lua`**
   - `local mainMod = "ALT"` → `"SUPER"` (ALT was only needed because VMware Fusion grabs the Command key).
   - `local lockCmd = "env LIBGL_ALWAYS_SOFTWARE=1 hyprlock"` → `"hyprlock"`.
+- **`hypridle.conf`**: the `lock_cmd` VM-only line detects VMware and can stay, or shorten it to
+  `lock_cmd = pidof hyprlock || hyprlock`.
+- **`lid-watch.sh`** assumes the laptop screen is `eDP-1`. Check with `hyprctl monitors` and change `PANEL=` if it differs.
   - The `vmware-user-suid-wrapper` and `vm-clipboard-sync.sh` autostart lines only run inside VMware,
     so they're harmless. Delete them (and `vm-clipboard-sync.sh`) for a tidier config.
 - **`monitors.lua` / `monitors.conf`** describe the VM's `Virtual-1` screen. After first login,
@@ -167,8 +170,6 @@ git push
 
 ## Known to-dos
 
-- Re-create lid handling for docking (`lid-watch.sh`), push-to-talk on Mouse 4 (`ptt.sh`) and `hypridle.conf`.
-  They're mentioned in older notes but aren't in the repo.
 - Bluetooth/VPN dropdowns and a Pomodoro module in Quickshell.
 - Third external monitor stuck at `0x0` on the dock.
 - Battery/touchpad tuning (tlp).

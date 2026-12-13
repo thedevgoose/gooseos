@@ -60,6 +60,9 @@ hl.on("hyprland.start", function ()
    -- On real hardware this just runs hyprpaper. (Plain "hyprpaper" once the VM is gone.)
    hl.exec_cmd("grep -q VMware /sys/class/dmi/id/sys_vendor || hyprpaper")
    hl.exec_cmd("env QT_QUICK_BACKEND=software qs")
+   hl.exec_cmd("hypridle")                                  -- idle lock (hypridle.conf)
+   hl.exec_cmd("~/.config/hypr/lid-watch.sh")               -- panel off when lid closed + external monitor
+   hl.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1")   -- mic starts muted (push-to-talk below)
    -- VM ONLY: VMware clipboard agent (host<->VM copy/paste). It only talks X11 (forced here,
    -- through XWayland), and vm-clipboard-sync.sh copies its clipboard to/from Wayland apps.
    -- Does nothing on real hardware; delete these lines once the VM is gone.
@@ -347,6 +350,10 @@ hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_S
 hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),   { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"),                  { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"),                  { locked = true, repeating = true })
+
+-- Push-to-talk: hold Mouse 4 (side button) to unmute the mic, release to mute again
+hl.bind("mouse:275", hl.dsp.exec_cmd("~/.config/hypr/ptt.sh down"))
+hl.bind("mouse:275", hl.dsp.exec_cmd("~/.config/hypr/ptt.sh up"), { release = true })
 
 -- Requires playerctl
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
