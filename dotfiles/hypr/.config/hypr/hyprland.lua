@@ -33,6 +33,10 @@ hl.monitor({
 -- Per-monitor layout written by nwg-displays (overrides the catch-all above)
 require("monitors")
 
+-- Main monitor: LG ultrawide on the dock (currently DP-5). Matched by description
+-- because dock/MST connector names can change between replugs.
+hl.workspace_rule({ workspace = "1", monitor = "desc:LG Electronics LG ULTRAWIDE 0x0004E30E", default = true })
+
 
 ---------------------
 ---- MY PROGRAMS ----
