@@ -29,7 +29,8 @@ Singleton {
     readonly property real labelSpacing: 1.3   // ~0.1em at 13px
 
     // Clock: the design uses Zulu (UTC) time, "22:52Z". Set false for local time.
-    readonly property bool zulu: true
+    // readonly property bool zulu: true
+    readonly property bool zulu: false
 
     function pad2(n) { return n < 10 ? "0" + n : "" + n }
 }

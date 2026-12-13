@@ -93,7 +93,7 @@ ShellRoot {
         onTriggered: root.denied("PREVIEW // NO GREETD")
     }
 
-    // ---- clock (UTC "Z", like the bar and lock screen) ----
+    // ---- clock (was UTC "Z", like the bar and lock screen; now local time) ----
     property date now: new Date()
     Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
     function utc(d) { return new Date(d.getTime() + d.getTimezoneOffset() * 60000); }
@@ -228,14 +228,16 @@ ShellRoot {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 82 - height / 2
-                    text: Qt.formatDateTime(root.utc(root.now), "HH:mm") + "Z"
+                    // text: Qt.formatDateTime(root.utc(root.now), "HH:mm") + "Z"
+                    text: Qt.formatDateTime(root.now, "h:mm AP")
                     color: root.accent
                     font { family: root.mono; pixelSize: 60; bold: true }
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 132 - height / 2
-                    text: Qt.formatDateTime(root.utc(root.now), "dddd dd MMMM yyyy").toUpperCase()
+                    // text: Qt.formatDateTime(root.utc(root.now), "dddd dd MMMM yyyy").toUpperCase()
+                    text: Qt.formatDateTime(root.now, "dddd dd MMMM yyyy").toUpperCase()
                     color: root.dim
                     font { family: root.mono; pixelSize: 15; letterSpacing: 1 }
                 }

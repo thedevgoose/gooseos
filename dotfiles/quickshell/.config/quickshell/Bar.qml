@@ -9,8 +9,11 @@ import QtQuick.Layouts
 PanelWindow {
     id: bar
     required property var modelData
-    required property var stats        // shared CPU/MEM numbers from shell.qml
+    required property var stats        // shared CPU/MEM/SWAP/DISK numbers from shell.qml
+    required property var net          // shared link/VPN status from shell.qml
     property var audio: null            // shared AudioPanel (may be null)
+    property var system: null           // shared SystemPanel (may be null)
+    property var network: null          // shared NetworkPanel (may be null)
     screen: modelData
 
     anchors { top: true; left: true; right: true }
@@ -19,6 +22,14 @@ PanelWindow {
 
     // the Hyprland monitor this bar sits on, so each bar shows its own workspace
     readonly property var hyprMon: Hyprland.monitorFor(screen)
+
+    // Open `panel` (a dropdown PanelWindow) centred under `button`, clamped on-screen.
+    function openUnder(panel, button) {
+        if (!panel) return
+        panel.screen = bar.screen
+        panel.anchorX = button.mapToItem(bar.contentItem, button.width / 2, 0).x
+        panel.toggle()
+    }
 
     // 1px line under the bar
     Rectangle {
@@ -75,28 +86,45 @@ PanelWindow {
         property color valueColor: Theme.ok
         spacing: 6
         TermText { text: parent.name; label: true; anchors.verticalCenter: parent.verticalCenter }
-        TermText { text: parent.value; color: parent.valueColor; anchors.verticalCenter: parent.verticalCenter }
+        TermText {
+            text: parent.value
+            color: parent.valueColor
+            anchors.verticalCenter: parent.verticalCenter
+            visible: parent.value.length > 0
+        }
     }
 
     RowLayout {
         anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
         spacing: 8
 
-        Stat { name: "CPU"; value: bar.stats.cpuUsage + "%" }
-        Divider {}
-        Stat { name: "MEM"; value: bar.stats.memUsage + "%" }
+        Stat {
+            id: sysBtn
+            name: "SYS"
+            value: ""
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bar.openUnder(bar.system, sysBtn) }
+        }
         Divider {}
 
         Stat {
-            id: vol
+            id: netBtn
+            name: "NET"
+            value: bar.net.vpnUp ? "VPN" : (bar.net.linkUp ? "LINK" : "DOWN")
+            valueColor: bar.net.vpnUp ? Theme.ok : (bar.net.linkUp ? Theme.accent : Theme.warn)
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bar.openUnder(bar.network, netBtn) }
+        }
+        Divider {}
+
+        Stat {
+            id: volBtn
             readonly property var a: Pipewire.defaultAudioSink?.audio
             name: "VOL"
             value: !a ? "--" : (a.muted ? "MUTED" : Math.round(a.volume * 100) + "%")
             valueColor: a?.muted ? Theme.warn : Theme.ok
             HoverHandler { cursorShape: Qt.PointingHandCursor }
-            TapHandler {
-                onTapped: if (bar.audio) { bar.audio.screen = bar.screen; bar.audio.toggle() }
-            }
+            TapHandler { onTapped: bar.openUnder(bar.audio, volBtn) }
         }
         Divider {}
 
@@ -118,12 +146,16 @@ PanelWindow {
                 const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
                 const mons = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
                 const z = Theme.zulu
-                const hh = z ? d.getUTCHours() : d.getHours()
+                const hh24 = z ? d.getUTCHours() : d.getHours()
                 const mm = z ? d.getUTCMinutes() : d.getMinutes()
                 const day = z ? d.getUTCDay() : d.getDay()
                 const date = z ? d.getUTCDate() : d.getDate()
                 const mon = z ? d.getUTCMonth() : d.getMonth()
-                text = Theme.pad2(hh) + ":" + Theme.pad2(mm) + (z ? "Z" : "") + "  "
+                // const clockText = Theme.pad2(hh24) + ":" + Theme.pad2(mm) + (z ? "Z" : "")
+                const hh12 = hh24 % 12 === 0 ? 12 : hh24 % 12
+                const ampm = hh24 < 12 ? "AM" : "PM"
+                const clockText = z ? Theme.pad2(hh24) + ":" + Theme.pad2(mm) + "Z" : hh12 + ":" + Theme.pad2(mm) + " " + ampm
+                text = clockText + "  "
                      + days[day] + " " + Theme.pad2(date) + " " + mons[mon]
             }
             Component.onCompleted: refresh()

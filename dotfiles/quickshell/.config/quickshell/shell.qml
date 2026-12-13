@@ -19,6 +19,12 @@ ShellRoot {
         id: sysStats
         property int cpuUsage: 0
         property int memUsage: 0
+        property int swapUsage: -1     // -1 = no swap configured
+        property int diskUsage: 0      // root filesystem, percent used
+        property real load1: 0
+        property real load5: 0
+        property real load15: 0
+        property string uptimeText: "--"
         property real lastCpuIdle: 0
         property real lastCpuTotal: 0
 
@@ -46,12 +52,126 @@ ShellRoot {
             stdout: SplitParser { onRead: data => sysStats.memUsage = parseInt(data) }
         }
 
+        // SWAP: (total - free) / total, or -1 if no swap is configured
+        Process {
+            id: swapProc
+            command: ["awk", "/^SwapTotal/ {t=$2} /^SwapFree/ {f=$2} END {if (t>0) printf \"%d\\n\", (t-f)*100/t; else print -1}", "/proc/meminfo"]
+            stdout: SplitParser { onRead: data => sysStats.swapUsage = parseInt(data) }
+        }
+
+        // DISK: percent used on the root filesystem
+        Process {
+            id: diskProc
+            command: ["sh", "-c", "df -P / | tail -1"]
+            stdout: SplitParser {
+                onRead: data => {
+                    const pct = data.trim().split(/\s+/)[4]
+                    if (pct) sysStats.diskUsage = parseInt(pct)
+                }
+            }
+        }
+
+        // LOAD AVERAGE
+        Process {
+            id: loadProc
+            command: ["cat", "/proc/loadavg"]
+            stdout: SplitParser {
+                onRead: data => {
+                    const p = data.trim().split(/\s+/)
+                    sysStats.load1 = parseFloat(p[0])
+                    sysStats.load5 = parseFloat(p[1])
+                    sysStats.load15 = parseFloat(p[2])
+                }
+            }
+        }
+
+        // UPTIME
+        Process {
+            id: uptimeProc
+            command: ["cat", "/proc/uptime"]
+            stdout: SplitParser {
+                onRead: data => {
+                    let s = Math.floor(parseFloat(data.trim().split(/\s+/)[0]))
+                    const d = Math.floor(s / 86400); s -= d * 86400
+                    const h = Math.floor(s / 3600); s -= h * 3600
+                    const m = Math.floor(s / 60)
+                    sysStats.uptimeText = (d > 0 ? d + "d " : "") + h + "h " + m + "m"
+                }
+            }
+        }
+
         Timer {
             interval: 2000
             running: true
             repeat: true
             triggeredOnStart: true
-            onTriggered: { cpuProc.running = true; memProc.running = true }
+            onTriggered: {
+                cpuProc.running = true; memProc.running = true
+                swapProc.running = true; diskProc.running = true
+                loadProc.running = true; uptimeProc.running = true
+            }
+        }
+    }
+
+    // Network / VPN status, polled once and shared by every bar (net-status.sh)
+    Scope {
+        id: netStats
+        property bool linkUp: false
+        property string linkIface: "--"
+        property string linkIp: "--"
+        property bool vpnUp: false
+        property string vpnIface: "--"
+        property string vpnIp: "--"
+        property var vpnConnections: []   // [{ name, active }], from vpn-list.sh
+        property var _vpnBuf: []
+
+        function vpnToggle(name, active) {
+            Quickshell.execDetached(["nmcli", "connection", active ? "down" : "up", name])
+        }
+
+        Process {
+            id: vpnListProc
+            command: ["sh", "-c", "~/.config/quickshell/vpn-list.sh"]
+            stdout: SplitParser {
+                onRead: line => {
+                    const t = line.indexOf("\t")
+                    if (t < 0) return
+                    netStats._vpnBuf.push({ active: line.slice(0, t) === "1", name: line.slice(t + 1) })
+                }
+            }
+            onExited: {
+                netStats.vpnConnections = netStats._vpnBuf
+                netStats._vpnBuf = []
+            }
+        }
+
+        Process {
+            id: netProc
+            command: ["sh", "-c", "~/.config/quickshell/net-status.sh"]
+            stdout: SplitParser {
+                onRead: line => {
+                    const i = line.indexOf("=")
+                    if (i < 0) return
+                    const key = line.slice(0, i)
+                    const val = line.slice(i + 1).trim()
+                    switch (key) {
+                        case "LINK_UP":    netStats.linkUp    = val === "1"; break
+                        case "LINK_IFACE": netStats.linkIface = val; break
+                        case "LINK_IP":    netStats.linkIp    = val; break
+                        case "VPN_UP":     netStats.vpnUp     = val === "1"; break
+                        case "VPN_IFACE":  netStats.vpnIface  = val; break
+                        case "VPN_IP":     netStats.vpnIp     = val; break
+                    }
+                }
+            }
+        }
+
+        Timer {
+            interval: 3000
+            running: true
+            repeat: true
+            triggeredOnStart: true
+            onTriggered: { netProc.running = true; netStats._vpnBuf = []; vpnListProc.running = true }
         }
     }
 
@@ -74,6 +194,20 @@ ShellRoot {
         function toggle(): void { audioPanel.toggle() }
     }
 
+    // System resources dropdown: one shared panel for all bars
+    SystemPanel { id: systemPanel; stats: sysStats }
+    IpcHandler {
+        target: "system"
+        function toggle(): void { systemPanel.toggle() }
+    }
+
+    // Network / VPN dropdown: one shared panel for all bars
+    NetworkPanel { id: networkPanel; net: netStats }
+    IpcHandler {
+        target: "network"
+        function toggle(): void { networkPanel.toggle() }
+    }
+
     // App launcher: qs ipc call launcher toggle
     Launcher { id: launcherWin }
     IpcHandler {
@@ -84,6 +218,6 @@ ShellRoot {
     // One bar per monitor
     Variants {
         model: Quickshell.screens
-        Bar { stats: sysStats; audio: audioPanel }
+        Bar { stats: sysStats; net: netStats; audio: audioPanel; system: systemPanel; network: networkPanel }
     }
 }

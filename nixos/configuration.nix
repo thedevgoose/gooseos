@@ -56,6 +56,9 @@ in
   networking.hostName = "gooseos";
   system.nixos.distroName = "GooseOS";
   networking.networkmanager.enable = true;
+  # OpenVPN plugin so nm-connection-editor (and the bar's NET panel "+ ADD VPN"
+  # button, which launches it) can import .ovpn files, e.g. HTB's VPN configs.
+  networking.networkmanager.plugins = with pkgs; [ networkmanager-openvpn ];
   time.timeZone = "America/Detroit";
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
@@ -63,10 +66,10 @@ in
   nixpkgs.config.allowUnsupportedSystem = true;
 
   # --- Hardware ---
-  #hardware.graphics = {
-  #  enable = true;
-  #  extraPackages = with pkgs; [ intel-compute-runtime ];
-  #};
+  hardware.graphics = {
+    enable = true;
+    extraPackages = with pkgs; [ intel-compute-runtime ];
+  };
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;
@@ -75,11 +78,11 @@ in
   services.upower.enable = true;
 
   # Lid: sleep on battery, stay awake on AC or docked
-  #services.logind.settings.Login = {
-  #  HandleLidSwitch = "suspend";
-  #  HandleLidSwitchExternalPower = "ignore";
-  #  HandleLidSwitchDocked = "ignore";
-  #};
+  services.logind.settings.Login = {
+    HandleLidSwitch = "suspend";
+    HandleLidSwitchExternalPower = "ignore";
+    HandleLidSwitchDocked = "ignore";
+  };
 
   # --- Audio ---
   security.rtkit.enable = true;
@@ -100,9 +103,9 @@ in
   # ---- VM ONLY (VMware): guest tools for host<->VM copy/paste, resizing, time sync ----
   # The services only start inside VMware, but remove this block on the real laptop.
   # hyprland.lua starts the clipboard agent (vmware-user-suid-wrapper) at login.
-  virtualisation.vmware.guest.enable = true;
+  #virtualisation.vmware.guest.enable = true;
   # Without X11 enabled NixOS assumes "headless" and leaves out the clipboard agent.
-  virtualisation.vmware.guest.headless = false;
+  #virtualisation.vmware.guest.headless = false;
   # vm-clipboard-sync.sh also needs xclip + clipnotify (VM ONLY line in environment.systemPackages).
   # ---- end VM ONLY ----
 
@@ -145,11 +148,11 @@ in
   programs.nix-ld.enable = true;
   environment.systemPackages = with pkgs; [
     # Basics
-    foot discord fastfetch neovim vim git curl tree kitty vscodium firefox nodejs claude-code
+    foot fastfetch discord neovim vim git curl tree kitty vscodium firefox nodejs claude-code
     kdePackages.dolphin pavucontrol google-chrome
 
     # VM ONLY: for ~/.config/hypr/vm-clipboard-sync.sh (host<->VM copy/paste)
-    xclip clipnotify
+    #xclip clipnotify
 
     # Desktop
     quickshell wofi hypridle hyprpaper mako brightnessctl grim slurp wl-clipboard

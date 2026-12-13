@@ -11,6 +11,7 @@ import QtQuick.Layouts
 PanelWindow {
     id: panel
     visible: false
+    property real anchorX: 0            // screen-x of the button that opened this, set by Bar.openUnder()
 
     readonly property int pad: frame.glowSize       // room for the glow
     readonly property var sink: Pipewire.defaultAudioSink
@@ -27,11 +28,14 @@ PanelWindow {
         else if (Date.now() - closedAt > 300) visible = true
     }
 
-    anchors { top: true; right: true }
-    margins { top: 4; right: 4 }
+    anchors { top: true; left: true }
+    margins {
+        top: 36    // bar height (32) + its 1px bottom line + a little breathing room
+        left: Math.max(4, Math.min(anchorX - implicitWidth / 2, (screen ? screen.width : 1920) - implicitWidth - 4))
+    }
     exclusionMode: ExclusionMode.Normal   // sit below the bar, don't reserve space
     exclusiveZone: 0
-    implicitWidth: 340 + 2 * pad
+    implicitWidth: 360 + 2 * pad
     implicitHeight: body.implicitHeight + 24 + 2 * frame.borderWidth + 2 * pad
     color: "transparent"
     WlrLayershell.namespace: "gooseos-audio"

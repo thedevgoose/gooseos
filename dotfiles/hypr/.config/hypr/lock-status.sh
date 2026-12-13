@@ -1,6 +1,6 @@
 #!/bin/sh
 # Text for hyprlock labels (Pango markup). Used by hyprlock.conf.
-#   lock-status.sh status   -> "[OK] LINK UP · VPN UP          LOCKED SINCE 22:41Z"
+#   lock-status.sh status   -> "[OK] LINK UP · VPN UP          LOCKED SINCE 10:41 PM"
 #   lock-status.sh battery  -> "GOOSE-01 · BAT 87% +"
 OK='#2ee6c5'; WARN='#ff4fa3'
 WIDTH=54   # characters across the access box (monospace)
@@ -16,8 +16,9 @@ status)
     if ip -o link show up 2>/dev/null | grep -qE '^[0-9]+: (tun|tap|wg|tailscale|proton|nordlynx)'; then v=1; vt="VPN UP"; else v=0; vt="VPN DOWN"; fi
     # time hyprlock started = when the session was locked
     pid=$(pgrep -xo hyprlock)
-    # (ps prints local time; turn it into a timestamp first, then format as UTC)
-    since=$( [ -n "$pid" ] && date -u -d "@$(date -d "$(ps -o lstart= -p "$pid")" +%s)" +%H:%MZ 2>/dev/null || date -u +%H:%MZ )
+    # (was formatted as UTC/Zulu to match the bar; now local time, 12h with AM/PM)
+    # since=$( [ -n "$pid" ] && date -u -d "@$(date -d "$(ps -o lstart= -p "$pid")" +%s)" +%H:%MZ 2>/dev/null || date -u +%H:%MZ )
+    since=$( [ -n "$pid" ] && date -d "@$(date -d "$(ps -o lstart= -p "$pid")" +%s)" +"%I:%M %p" 2>/dev/null || date +"%I:%M %p" )
     left="[..] $lt · [..] $vt"; right="LOCKED SINCE $since"
     pad=$((WIDTH - ${#left} - ${#right})); [ $pad -lt 2 ] && pad=2
     printf "%s · %s%*s%s\n" "$(tag $l "$lt")" "$(tag $v "$vt")" "$pad" "" "$right"
