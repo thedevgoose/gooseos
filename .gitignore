@@ -1,2 +1,3 @@
 *.swp
 .env
+assets/cursor/build/
