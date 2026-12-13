@@ -6,8 +6,18 @@ let
 
   # Graphical "Flock Command" login: the Quickshell greeter in nixos/greeter/
   # (installed to /etc/greetd/goose-greeter) inside cage, a one-window kiosk compositor.
+  # GooseOS amber arrow for the login screen. nixos/cursor/ is a copy written by
+  # assets/cursor/make-cursor.sh (the greeter user can't see ~/.local/share/icons).
+  gooseCursor = pkgs.runCommand "gooseos-cursor" { } ''
+    mkdir -p $out/share/icons
+    cp -a ${./cursor/GooseOS} $out/share/icons/GooseOS
+  '';
+
   gooseGreeter = pkgs.writeShellScript "goose-greeter" ''
     export PATH=${lib.makeBinPath (with pkgs; [ coreutils gnugrep iproute2 ])}:$PATH
+    # Cursor: GooseOS arrow; other shapes (text, hand) come from Bibata, which it inherits.
+    export XCURSOR_PATH=${gooseCursor}/share/icons:${pkgs.bibata-cursors}/share/icons
+    export XCURSOR_THEME=GooseOS XCURSOR_SIZE=24
     # the greeter user has no home folder; keep Quickshell's cache/state in RAM
     base=''${XDG_RUNTIME_DIR:-/tmp}/goose-greeter
     mkdir -p "$base"

@@ -26,3 +26,8 @@ Comment=GooseOS command arrow
 Inherits=Bibata-Modern-Classic
 EOF
 echo "Installed GooseOS cursor theme to $OUT"
+
+# Copy for the login screen: system files must live inside nixos/ (see configuration.nix, gooseCursor).
+SYS="$HOME/gooseos/nixos/cursor"
+rm -rf "$SYS/GooseOS" && mkdir -p "$SYS" && cp -a "$OUT" "$SYS/"
+echo "Copied to $SYS/GooseOS (run 'sudo nixos-rebuild test' to update the login screen)"
