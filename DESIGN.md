@@ -76,7 +76,8 @@ Bottom corners: `AUTHORIZED PERSONNEL ONLY // ALL ATTEMPTS LOGGED` and `GOOSE-01
 - hyprlock config syntax needs checking against the current docs before writing it.
 - Rendering the emblem as a PNG (from `goose-art.txt` with a short Pillow script, saved in `assets/`) is the safe route if multi-line labels don't render properly.
 
-Login (tuigreet) stays as is: it takes only ANSI colour names, so keep yellow as the amber stand-in.
+Login: a Quickshell greetd greeter (`nixos/greeter/shell.qml`, run in `cage`) copies the lock screen layout
+(`LOGIN REQUIRED` instead of `SESSION LOCKED`). tuigreet is kept only as the automatic fallback if it fails.
 Keep `goose-art.txt` as `/etc/issue`.
 
 ## Hyprland mapping

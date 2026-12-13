@@ -1,5 +1,39 @@
 { config, lib, pkgs, ... }:
 
+let
+  # Old text login (tuigreet). Now only the fallback if the graphical login fails.
+  tuigreetCmd = "${pkgs.tuigreet}/bin/tuigreet --time --issue --greet-align center --theme 'border=yellow;text=white;prompt=lightmagenta;time=cyan;action=yellow;button=yellow;container=black;input=white' --cmd start-hyprland";
+
+  # Graphical "Flock Command" login: the Quickshell greeter in nixos/greeter/
+  # (installed to /etc/greetd/goose-greeter) inside cage, a one-window kiosk compositor.
+  gooseGreeter = pkgs.writeShellScript "goose-greeter" ''
+    export PATH=${lib.makeBinPath (with pkgs; [ coreutils gnugrep iproute2 ])}:$PATH
+    # the greeter user has no home folder; keep Quickshell's cache/state in RAM
+    base=''${XDG_RUNTIME_DIR:-/tmp}/goose-greeter
+    mkdir -p "$base"
+    export XDG_CACHE_HOME="$base/cache" XDG_STATE_HOME="$base/state"
+
+    # ---- VM ONLY (VMware, auto-detected; does nothing on real hardware) ----
+    # Qt's GPU renderer hits wl_surface.attach errors in the VM; draw in software.
+    if [ "$(${pkgs.systemd}/bin/systemd-detect-virt)" = vmware ]; then
+      export QT_QUICK_BACKEND=software WLR_NO_HARDWARE_CURSORS=1 WLR_RENDERER_ALLOW_SOFTWARE=1
+    fi
+    # ---- end VM ONLY ----
+
+    ${pkgs.dbus}/bin/dbus-run-session ${pkgs.cage}/bin/cage -s -d -- \
+      ${pkgs.quickshell}/bin/qs -p /etc/greetd/goose-greeter/shell.qml && exit 0
+
+    # Graphical login failed: fall back to the text login instead of a bare TTY.
+    exec ${tuigreetCmd}
+  '';
+
+  # IBM 3270 for the login screen (the greeter user can't see ~/.local/share/fonts).
+  # Only the Regular files: the Condensed ones report the same width and get picked by accident.
+  font3270 = pkgs.runCommand "nerd-fonts-3270-regular" { } ''
+    mkdir -p $out/share/fonts/truetype
+    find ${pkgs.nerd-fonts._3270} -name '*-Regular.ttf' -exec cp {} $out/share/fonts/truetype/ \;
+  '';
+in
 {
   imports = [ ./hardware-configuration.nix ];
 
@@ -57,13 +91,15 @@
   programs.hyprland.enable = true;
   programs.hyprlock.enable = true;
 
+  # Login screen: matches the hyprlock lock screen (see gooseGreeter above).
   services.greetd = {
     enable = true;
-    settings.default_session.command = "${pkgs.tuigreet}/bin/tuigreet --time --issue --greet-align center --theme 'border=yellow;text=white;prompt=lightmagenta;time=cyan;action=yellow;button=yellow;container=black;input=white' --cmd start-hyprland";
+    settings.default_session.command = "${gooseGreeter}";
   };
-  environment.etc.issue.source = lib.mkForce ./goose-art.txt;
+  environment.etc."greetd/goose-greeter".source = ./greeter;
+  environment.etc.issue.source = lib.mkForce ./goose-art.txt;   # TTY + tuigreet fallback
 
-  fonts.packages = with pkgs; [ nerd-fonts.jetbrains-mono ];
+  fonts.packages = with pkgs; [ nerd-fonts.jetbrains-mono font3270 ];
 
   programs.neovim = {
     enable = true;

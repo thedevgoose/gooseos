@@ -16,6 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / "nixos" / "goose-art.txt"
 OUT = ROOT / "assets" / "goose-emblem.png"
+# Second copy for the login screen: NixOS can only install files from inside nixos/.
+OUT_GREETER = ROOT / "nixos" / "greeter" / "goose-emblem.png"
 LINES = 29
 FONT_PX = 14          # rendered at 2x; hyprlock scales it down
 LINE_H = 16
@@ -65,7 +67,8 @@ def main():
     out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     out.paste(g, (0, 0), mask)
     out.save(OUT)
-    print(f"wrote {OUT} ({w}x{h})")
+    out.save(OUT_GREETER)
+    print(f"wrote {OUT} and {OUT_GREETER} ({w}x{h})")
 
 
 if __name__ == "__main__":
