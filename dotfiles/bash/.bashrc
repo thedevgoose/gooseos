@@ -16,3 +16,4 @@ alias nrs='sudo nixos-rebuild switch'
 # Hyprland / Quickshell
 alias hr='hyprctl reload && hyprctl configerrors'
 alias goose='cd ~/gooseos'
+alias edit-config='nvim /etc/nixos/configuration.nix'

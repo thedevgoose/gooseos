@@ -3,6 +3,7 @@
 // Launcher.qml (app launcher).
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import QtQuick
 
@@ -208,6 +209,22 @@ ShellRoot {
         function toggle(): void { networkPanel.toggle() }
     }
 
+    // Calendar dropdown: one shared panel for all bars (opened from the clock)
+    EventStore { id: eventStore }
+    ReminderPopup { id: reminderPopup; store: eventStore }
+    EventEditor { id: eventEditor; store: eventStore }
+    CalendarPanel { id: calendarPanel; store: eventStore; editor: eventEditor }
+    IpcHandler {
+        target: "calendar"
+        function toggle(): void { calendarPanel.toggle() }
+        // qs ipc call calendar newEvent  ->  editor for today, on the focused monitor
+        function newEvent(): void {
+            const mon = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+            const d = new Date()
+            eventEditor.openNew(mon, eventStore.key(d.getFullYear(), d.getMonth(), d.getDate()), "TODAY")
+        }
+    }
+
     // App launcher: qs ipc call launcher toggle
     Launcher { id: launcherWin }
     IpcHandler {
@@ -218,6 +235,6 @@ ShellRoot {
     // One bar per monitor
     Variants {
         model: Quickshell.screens
-        Bar { stats: sysStats; net: netStats; audio: audioPanel; system: systemPanel; network: networkPanel }
+        Bar { stats: sysStats; net: netStats; audio: audioPanel; system: systemPanel; network: networkPanel; calendar: calendarPanel }
     }
 }

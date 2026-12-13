@@ -1,0 +1,66 @@
+@define-color goose_bg     #05080a;
+@define-color goose_panel  #070d0d;
+@define-color goose_accent #ffb000;
+@define-color goose_dim    #af7a03;
+@define-color goose_line   #503a07;
+@define-color goose_ok     #2ee6c5;
+@define-color goose_warn   #ff4fa3;
+
+* {
+  font-family: "JetBrainsMono Nerd Font";
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+window, .background, dialog {
+  background-color: @goose_bg;
+  color: @goose_accent;
+}
+
+headerbar, .titlebar, toolbar, .toolbar {
+  background: @goose_panel;
+  color: @goose_accent;
+  border-bottom: 1px solid @goose_line;
+}
+
+button {
+  background: @goose_panel;
+  background-image: none;
+  color: @goose_accent;
+  border: 1px solid @goose_line;
+}
+button:hover   { border-color: @goose_accent; }
+button:checked, button:active { background: @goose_accent; color: @goose_bg; }
+
+entry {
+  background: @goose_bg;
+  color: @goose_accent;
+  border: 1px solid @goose_line;
+}
+entry:focus { border-color: @goose_accent; }
+
+treeview, iconview, .view, textview text {
+  background-color: @goose_bg;
+  color: @goose_accent;
+}
+treeview:selected, iconview:selected, row:selected, .view:selected, *:selected {
+  background-color: @goose_accent;
+  color: @goose_bg;
+}
+treeview.view header button { color: @goose_dim; }
+
+.sidebar, placessidebar, placessidebar row {
+  background-color: @goose_panel;
+  color: @goose_accent;
+}
+
+menu, popover, .popup, tooltip {
+  background-color: @goose_panel;
+  color: @goose_accent;
+  border: 1px solid @goose_line;
+}
+menuitem:hover { background-color: @goose_accent; color: @goose_bg; }
+
+scrollbar slider { background-color: @goose_line; min-width: 8px; min-height: 8px; }
+scrollbar slider:hover { background-color: @goose_accent; }

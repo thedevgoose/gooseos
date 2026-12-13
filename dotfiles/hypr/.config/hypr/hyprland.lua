@@ -72,7 +72,7 @@ hl.workspace_rule({ workspace = "1", monitor = "desc:LG Electronics LG ULTRAWIDE
 local terminal    = "foot"
 local fileManager = "dolphin"
 local menu        = "qs ipc call launcher toggle"   -- Quickshell launcher (old: "wofi --show drun")
-
+local files       = "thunar"
 
 -------------------
 ---- AUTOSTART ----

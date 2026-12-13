@@ -122,6 +122,11 @@ in
   # --- Desktop ---
   programs.hyprland.enable = true;
   programs.hyprlock.enable = true;
+  
+  # --- Thunar File Manager ---
+  programs.thunar.enable = true;
+  services.gvfs.enable = true;
+  services.tumbler.enable = true;
 
   # Login screen: matches the hyprlock lock screen (see gooseGreeter above).
   services.greetd = {
@@ -160,8 +165,8 @@ in
   programs.nix-ld.enable = true;
   environment.systemPackages = with pkgs; [
     # Basics
-    foot fastfetch discord neovim vim git curl tree kitty vscodium firefox nodejs claude-code
-    kdePackages.dolphin pavucontrol google-chrome
+    foot fastfetch discord neovim vim git curl tree vscodium firefox nodejs claude-code
+    pavucontrol google-chrome papirus-icon-theme
 
     # VM ONLY: for ~/.config/hypr/vm-clipboard-sync.sh (host<->VM copy/paste)
     #xclip clipnotify

@@ -14,6 +14,7 @@ PanelWindow {
     property var audio: null            // shared AudioPanel (may be null)
     property var system: null           // shared SystemPanel (may be null)
     property var network: null          // shared NetworkPanel (may be null)
+    property var calendar: null         // shared CalendarPanel (may be null)
     screen: modelData
 
     anchors { top: true; left: true; right: true }
@@ -160,6 +161,8 @@ PanelWindow {
             }
             Component.onCompleted: refresh()
             Timer { interval: 1000; running: true; repeat: true; onTriggered: clock.refresh() }
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bar.openUnder(bar.calendar, clock) }
         }
     }
 }
