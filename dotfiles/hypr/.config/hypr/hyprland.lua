@@ -33,6 +33,32 @@ hl.monitor({
 -- Per-monitor layout written by nwg-displays (overrides the catch-all above)
 require("monitors")
 
+-- monitors.lua disables the laptop panel (eDP-1) for the dock layout. The GPU can only drive
+-- 3 displays, so the panel only has to go when 3+ external monitors are connected. Otherwise
+-- (e.g. logging in undocked, or with only the HDMI monitor) turn it back on.
+-- panel-watch.sh handles plugging/unplugging while logged in; keep PIPES in sync with it.
+local PIPES = 3
+local function external_count()
+    local p = io.popen("ls /sys/class/drm")
+    if not p then return PIPES end           -- can't tell: leave the nwg-displays layout alone
+    local n = 0
+    for entry in p:lines() do
+        local name = entry:match("^card%d+%-(.+)$")
+        if name and not name:match("^eDP") and not name:match("^LVDS") and not name:match("^DSI") then
+            local f = io.open("/sys/class/drm/" .. entry .. "/status")
+            local status = f and f:read("l")
+            if f then f:close() end
+            if status == "connected" then n = n + 1 end
+        end
+    end
+    p:close()
+    return n
+end
+
+if external_count() < PIPES then
+    hl.monitor({ output = "eDP-1", disabled = false, mode = "preferred", position = "auto", scale = "auto" })
+end
+
 -- Main monitor: LG ultrawide on the dock (currently DP-5). Matched by description
 -- because dock/MST connector names can change between replugs.
 hl.workspace_rule({ workspace = "1", monitor = "desc:LG Electronics LG ULTRAWIDE 0x0004E30E", default = true })
@@ -65,7 +91,7 @@ hl.on("hyprland.start", function ()
    hl.exec_cmd("grep -q VMware /sys/class/dmi/id/sys_vendor || hyprpaper")
    hl.exec_cmd("env QT_QUICK_BACKEND=software qs")
    hl.exec_cmd("hypridle")                                  -- idle lock (hypridle.conf)
-   hl.exec_cmd("~/.config/hypr/lid-watch.sh")               -- panel off when lid closed + external monitor
+   hl.exec_cmd("~/.config/hypr/panel-watch.sh")             -- laptop panel off when docked, back on when undocked
    hl.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1")   -- mic starts muted (push-to-talk below)
    -- VM ONLY: VMware clipboard agent (host<->VM copy/paste). It only talks X11 (forced here,
    -- through XWayland), and vm-clipboard-sync.sh copies its clipboard to/from Wayland apps.

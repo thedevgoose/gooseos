@@ -65,6 +65,25 @@ in
   nixpkgs.config.allowUnfree = true;
   nixpkgs.config.allowUnsupportedSystem = true;
 
+  # Discord 1.0.x fix: its new updater ignores the modules nixpkgs stages in
+  # ~/.config/discord/<ver>/modules and crashes with "Cannot find module
+  # 'discord_desktop_core'". Point build_info.json at the bundled modules and
+  # disable the updater so Discord loads them directly. Remove once nixpkgs fixes it.
+  nixpkgs.overlays = [
+    (final: prev: {
+      discord = prev.discord.override {
+        unwrappedDiscord = prev.discord.unwrappedDiscord.overrideAttrs (old: {
+          postInstall = (old.postInstall or "") + ''
+            bi=$out/opt/Discord/resources/build_info.json
+            ${final.jq}/bin/jq --arg m "$out/opt/Discord/modules" \
+              '. + { disableUpdater: true, localModulesRoot: $m }' "$bi" > "$bi.tmp"
+            mv "$bi.tmp" "$bi"
+          '';
+        });
+      };
+    })
+  ];
+
   # --- Hardware ---
   hardware.graphics = {
     enable = true;
