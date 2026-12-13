@@ -155,6 +155,9 @@ in
     quickshell wofi hypridle hyprpaper mako brightnessctl grim slurp wl-clipboard
     nwg-displays bibata-cursors networkmanagerapplet
 
+    # Dotfiles + cursor building (stow links dotfiles/; librsvg + xcursorgen for assets/cursor/make-cursor.sh)
+    stow librsvg xcursorgen
+
     # Security
     nmap masscan whatweb nikto                       # recon/scanning
     burpsuite sqlmap gobuster ffuf feroxbuster nuclei # web
