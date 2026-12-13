@@ -100,15 +100,6 @@ in
     packages = with pkgs; [ tree ];
   };
 
-  # ---- VM ONLY (VMware): guest tools for host<->VM copy/paste, resizing, time sync ----
-  # The services only start inside VMware, but remove this block on the real laptop.
-  # hyprland.lua starts the clipboard agent (vmware-user-suid-wrapper) at login.
-  #virtualisation.vmware.guest.enable = true;
-  # Without X11 enabled NixOS assumes "headless" and leaves out the clipboard agent.
-  #virtualisation.vmware.guest.headless = false;
-  # vm-clipboard-sync.sh also needs xclip + clipnotify (VM ONLY line in environment.systemPackages).
-  # ---- end VM ONLY ----
-
   # --- Desktop ---
   programs.hyprland.enable = true;
   programs.hyprlock.enable = true;
@@ -143,6 +134,8 @@ in
       };
     };
   };
+
+  services.fwupd.enable = true;
 
   # --- Packages ---
   programs.nix-ld.enable = true;
