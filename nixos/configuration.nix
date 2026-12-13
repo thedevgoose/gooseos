@@ -91,6 +91,8 @@ in
   # The services only start inside VMware, but remove this block on the real laptop.
   # hyprland.lua starts the clipboard agent (vmware-user-suid-wrapper) at login.
   virtualisation.vmware.guest.enable = true;
+  # Without X11 enabled NixOS assumes "headless" and leaves out the clipboard agent.
+  virtualisation.vmware.guest.headless = false;
   # ---- end VM ONLY ----
 
   # --- Desktop ---
