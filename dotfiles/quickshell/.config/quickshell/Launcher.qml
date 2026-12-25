@@ -1,6 +1,7 @@
 // [ LAUNCH // APPLICATIONS ] app launcher. Replaces wofi.
 // Toggle: qs ipc call launcher toggle   (bound to mainMod + R in hyprland.lua)
 // Keys: type to fuzzy-search, Up/Down select, Enter run, Esc close.
+// Folders: Enter opens, Backspace (empty search) / Left / Esc goes back.
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -13,18 +14,43 @@ PanelWindow {
 
     property string query: ""
     property int selected: 0
+    property string folder: ""          // "" = top level, else name of the open folder
+
+    // ---- folders ----
+    // Apps listed here are moved out of the main list into a folder row.
+    // Use the .desktop file id (filename, with or without ".desktop").
+    // Searching still finds every app, folder or not.
+    readonly property var folders: ({
+        "Utility": [
+            "nm-connection-editor",
+            "blueman-adapters",
+            "blueman-manager",
+            "thunar-bulk-rename",
+            "thunar-settings",
+            "nwg-displays",
+            "org.pulseaudio.pavucontrol",
+            "footclient",
+            "foot-server",
+            "gvim",
+            "vim",
+            "nvim",
+            "nixos-manual",
+        ],
+    })
     readonly property int maxRows: 10
 
     function open() {
         // open on the monitor that has focus
         const mon = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
         if (mon) screen = mon
-        query = ""; input.text = ""; selected = 0
+        query = ""; input.text = ""; selected = 0; folder = ""
         visible = true
         input.forceActiveFocus()
     }
     function close() { visible = false }
     function toggle() { visible ? close() : open() }
+    function enterFolder(name) { folder = name; input.text = ""; selected = 0 }
+    function leaveFolder() { folder = ""; input.text = ""; selected = 0 }
 
     // ---- data ----
     readonly property var allApps: DesktopEntries.applications.values
@@ -47,9 +73,24 @@ PanelWindow {
         if (n.startsWith(q)) s += 20
         return s - first * 0.5 - n.length * 0.05
     }
+    function entryId(e) { return (e.id || "").replace(/\.desktop$/, "") }
+    function folderOf(e) {
+        const id = entryId(e)
+        for (const f in folders) if (folders[f].includes(id)) return f
+        return ""
+    }
     readonly property var results: {
         const q = query.trim().toLowerCase().replace(/\s+/g, "")
-        if (q === "") return allApps
+        if (q === "") {
+            if (folder !== "")
+                return [{ isBack: true, name: ".." }]
+                    .concat(allApps.filter(e => folderOf(e) === folder))
+            const dirs = Object.keys(folders).sort().map(f => ({
+                isFolder: true, name: f,
+                count: allApps.filter(e => folderOf(e) === f).length
+            })).filter(d => d.count > 0)
+            return dirs.concat(allApps.filter(e => folderOf(e) === ""))
+        }
         return allApps.map(e => ({ e: e, s: score(e.name, q) }))
             .filter(x => x.s >= 0)
             .sort((a, b) => b.s - a.s)
@@ -59,6 +100,8 @@ PanelWindow {
 
     // Category tag from the .desktop Categories list
     function tag(entry) {
+        if (entry.isFolder) return "DIR " + Theme.pad2(entry.count)
+        if (entry.isBack) return "BACK"
         const c = entry.categories || []
         const has = (...xs) => xs.some(x => c.includes(x))
         if (has("TerminalEmulator")) return "TERM"
@@ -79,6 +122,8 @@ PanelWindow {
 
     function run(entry) {
         if (!entry) return
+        if (entry.isFolder) return enterFolder(entry.name)
+        if (entry.isBack) return leaveFolder()
         if (entry.runInTerminal)
             Quickshell.execDetached(["foot", "-e"].concat(entry.command))
         else
@@ -117,7 +162,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.margins: 10
                 Layout.bottomMargin: 6
-                TermText { text: "[ LAUNCH // APPLICATIONS ]"; label: true; color: Theme.accent; font.bold: true; Layout.fillWidth: true }
+                TermText { text: "[ LAUNCH // APPLICATIONS" + (launcher.folder ? " // " + launcher.folder.toUpperCase() : "") + " ]"; label: true; color: Theme.accent; font.bold: true; Layout.fillWidth: true }
                 TermText { text: Theme.pad2(launcher.results.length) + " ENTRIES"; label: true }
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.line }
@@ -156,7 +201,16 @@ PanelWindow {
                             PauseAnimation { duration: 530 }
                         }
                     }
-                    Keys.onEscapePressed: launcher.close()
+                    Keys.onEscapePressed: launcher.folder !== "" ? launcher.leaveFolder() : launcher.close()
+                    Keys.onPressed: (ev) => {
+                        if (launcher.folder !== "" && input.text === ""
+                                && (ev.key === Qt.Key_Backspace || ev.key === Qt.Key_Left)) {
+                            launcher.leaveFolder(); ev.accepted = true
+                        } else if (launcher.folder === "" && input.text === "" && ev.key === Qt.Key_Right
+                                && launcher.results[launcher.selected]?.isFolder) {
+                            launcher.run(launcher.results[launcher.selected]); ev.accepted = true
+                        }
+                    }
                     Keys.onUpPressed: launcher.selected = Math.max(0, launcher.selected - 1)
                     Keys.onDownPressed: launcher.selected = Math.min(launcher.results.length - 1, launcher.selected + 1)
                     Keys.onReturnPressed: launcher.run(launcher.results[launcher.selected])
@@ -197,7 +251,7 @@ PanelWindow {
 
                     TermText {
                         anchors { left: parent.left; leftMargin: 12; right: tagText.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                        text: (parent.sel ? "> " : "  ") + parent.modelData.name
+                        text: (parent.sel ? "> " : "  ") + parent.modelData.name + (parent.modelData.isFolder ? "/" : "")
                         color: parent.sel ? Theme.bg : Theme.accent
                         font.pixelSize: 14
                         font.bold: parent.sel
@@ -233,8 +287,8 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.margins: 10
                 Layout.topMargin: 6
-                TermText { text: "UP/DOWN SELECT   ENTER EXECUTE"; label: true; Layout.fillWidth: true }
-                TermText { text: "ESC ABORT"; label: true }
+                TermText { text: "UP/DOWN SELECT   ENTER " + (launcher.results[launcher.selected]?.isFolder ? "OPEN" : "EXECUTE"); label: true; Layout.fillWidth: true }
+                TermText { text: launcher.folder ? "ESC BACK" : "ESC ABORT"; label: true }
             }
         }
     }
