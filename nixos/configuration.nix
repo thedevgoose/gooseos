@@ -166,7 +166,7 @@ in
   environment.systemPackages = with pkgs; [
     # Basics
     foot fastfetch discord neovim vim git curl tree vscodium firefox nodejs claude-code
-    pavucontrol google-chrome papirus-icon-theme
+    pavucontrol google-chrome papirus-icon-theme obsidian
 
     # VM ONLY: for ~/.config/hypr/vm-clipboard-sync.sh (host<->VM copy/paste)
     #xclip clipnotify
@@ -179,7 +179,7 @@ in
     stow librsvg xcursorgen
 
     # Security
-    nmap masscan whatweb nikto                       # recon/scanning
+    nmap masscan whatweb nikto openssl               # recon/scanning
     burpsuite sqlmap gobuster ffuf feroxbuster nuclei # web
     hashcat john hydra seclists                      # passwords
     tcpdump bettercap aircrack-ng netcat-gnu         # network/wireless

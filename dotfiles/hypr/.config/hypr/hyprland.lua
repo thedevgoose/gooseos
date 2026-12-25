@@ -344,6 +344,7 @@ hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call notes toggle"))   -- Quickshell notepad (quickshell/NotesPanel.qml)
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 
@@ -364,6 +365,29 @@ end
 -- Example special workspace (scratchpad)
 hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("magic"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.window.move({ workspace = "special:magic" }))
+
+-- Minimize: windows park on the hidden "special:minimized" workspace (never toggled open).
+-- The bar's task strip (quickshell/TaskList.qml) shows them dimmed; clicking one brings it back.
+local MINIMIZED = "special:minimized"
+local function minimizeWindow(w)
+    hl.dispatch(hl.dsp.window.move({ workspace = MINIMIZED, window = w, follow = false }))
+end
+hl.bind(mainMod .. " + H", function()
+    local w = hl.get_active_window()
+    if w then minimizeWindow(w) end
+end)
+-- Minimize/restore requests from other programs (taskbar protocol). Note: Hyprland 0.57.2
+-- drops the request from an app's own minimize button, so this doesn't catch that yet.
+hl.on("window.minimize", function(w, minimized)
+    if not w then return end
+    if minimized then
+        minimizeWindow(w)
+    elseif w.workspace and w.workspace.name == MINIMIZED then
+        local ws = hl.get_active_workspace()
+        if ws then hl.dispatch(hl.dsp.window.move({ workspace = ws.id, window = w, follow = false })) end
+        hl.dispatch(hl.dsp.focus({ window = w }))
+    end
+end)
 
 -- Scroll through existing workspaces with mainMod + scroll
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))

@@ -15,6 +15,7 @@ PanelWindow {
     property var system: null           // shared SystemPanel (may be null)
     property var network: null          // shared NetworkPanel (may be null)
     property var calendar: null         // shared CalendarPanel (may be null)
+    property var notes: null            // shared NotesPanel (may be null)
     screen: modelData
 
     anchors { top: true; left: true; right: true }
@@ -39,8 +40,9 @@ PanelWindow {
         color: Theme.line
     }
 
-    // ---- Left: workspace chips 01..05 ----
+    // ---- Left: workspace chips 01..05, then the task strip (TaskList.qml) ----
     Row {
+        id: leftRow
         anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
         spacing: 4
         Repeater {
@@ -69,10 +71,24 @@ PanelWindow {
                 }
             }
         }
+
+        TermText {
+            text: "|"; color: Theme.line
+            leftPadding: 6; rightPadding: 6
+            height: 20
+            visible: tasks.visible
+        }
+        TaskList {
+            id: tasks
+            hyprMon: bar.hyprMon
+            // stop short of the centred callsign
+            maxWidth: Math.max(0, callsign.x - leftRow.x - 5 * 32 - 40)
+        }
     }
 
     // ---- Centre: callsign, centred on the screen ----
     TermText {
+        id: callsign
         anchors.centerIn: parent
         text: "GOOSE-01 // FLOCK COMMAND"
         font.bold: true
@@ -98,6 +114,15 @@ PanelWindow {
     RowLayout {
         anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
         spacing: 8
+
+        Stat {
+            id: noteBtn
+            name: "NOTE"
+            value: ""
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: bar.openUnder(bar.notes, noteBtn) }
+        }
+        Divider {}
 
         Stat {
             id: sysBtn

@@ -225,6 +225,13 @@ ShellRoot {
         }
     }
 
+    // Notepad dropdown: one shared panel for all bars
+    NotesPanel { id: notesPanel }
+    IpcHandler {
+        target: "notes"
+        function toggle(): void { notesPanel.toggle() }
+    }
+
     // App launcher: qs ipc call launcher toggle
     Launcher { id: launcherWin }
     IpcHandler {
@@ -235,6 +242,6 @@ ShellRoot {
     // One bar per monitor
     Variants {
         model: Quickshell.screens
-        Bar { stats: sysStats; net: netStats; audio: audioPanel; system: systemPanel; network: networkPanel; calendar: calendarPanel }
+        Bar { stats: sysStats; net: netStats; audio: audioPanel; system: systemPanel; network: networkPanel; calendar: calendarPanel; notes: notesPanel }
     }
 }
