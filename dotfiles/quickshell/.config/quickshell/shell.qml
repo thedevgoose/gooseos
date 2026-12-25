@@ -265,6 +265,13 @@ ShellRoot {
         function toggle(): void { launcherWin.toggle() }
     }
 
+    // Keybind cheat sheet: qs ipc call keybinds toggle
+    Keybinds { id: keybindsWin }
+    IpcHandler {
+        target: "keybinds"
+        function toggle(): void { keybindsWin.toggle() }
+    }
+
     // One bar per monitor
     Variants {
         model: Quickshell.screens

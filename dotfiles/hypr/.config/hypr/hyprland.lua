@@ -347,6 +347,8 @@ hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call notes toggle"))   -- Quickshell notepad (quickshell/NotesPanel.qml)
+hl.bind(mainMod .. " + K", hl.dsp.exec_cmd("qs ipc call keybinds toggle"))  -- desc: Show keybind cheat sheet
+-- Tip: end any bind line with "-- desc: Your text" to name it in the cheat sheet.
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 
