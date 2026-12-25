@@ -132,7 +132,8 @@ ShellRoot {
 
         Process {
             id: vpnListProc
-            command: ["sh", "-c", "~/.config/quickshell/vpn-list.sh"]
+            // vpn-split.sh first: new VPN profiles default to split tunnel
+            command: ["sh", "-c", "~/.config/quickshell/vpn-split.sh; ~/.config/quickshell/vpn-list.sh"]
             stdout: SplitParser {
                 onRead: line => {
                     const t = line.indexOf("\t")

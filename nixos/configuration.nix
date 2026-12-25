@@ -161,6 +161,12 @@ in
 
   services.fwupd.enable = true;
 
+  # --- Samba ---
+  environment.etc."samba/smb.conf".text = ''
+  [global]
+    client min protocol = SMB2
+'';
+
   # --- Packages ---
   programs.nix-ld.enable = true;
   environment.systemPackages = with pkgs; [
@@ -179,7 +185,7 @@ in
     stow librsvg xcursorgen
 
     # Security
-    nmap masscan whatweb nikto openssl               # recon/scanning
+    nmap enum4linux-ng smbmap samba masscan whatweb nikto openssl               # recon/scanning
     burpsuite sqlmap gobuster ffuf feroxbuster nuclei # web
     hashcat john hydra seclists                      # passwords
     tcpdump bettercap aircrack-ng netcat-gnu         # network/wireless
