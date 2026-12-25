@@ -1,6 +1,6 @@
 // GooseOS Quickshell entry point. `qs` loads this file.
 // Pieces: Theme.qml (colours), Bar.qml (one per monitor), AudioPanel.qml (dropdown),
-// Launcher.qml (app launcher).
+// Launcher.qml (app launcher), WifiPicker.qml (Wi-Fi networks, opened from NetworkPanel).
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -123,6 +123,9 @@ ShellRoot {
         property bool vpnUp: false
         property string vpnIface: "--"
         property string vpnIp: "--"
+        property bool wifiUp: false
+        property string wifiSsid: "--"
+        property int wifiSignal: 0
         property var vpnConnections: []   // [{ name, active }], from vpn-list.sh
         property var _vpnBuf: []
 
@@ -163,6 +166,9 @@ ShellRoot {
                         case "VPN_UP":     netStats.vpnUp     = val === "1"; break
                         case "VPN_IFACE":  netStats.vpnIface  = val; break
                         case "VPN_IP":     netStats.vpnIp     = val; break
+                        case "WIFI_UP":    netStats.wifiUp    = val === "1"; break
+                        case "WIFI_SSID":  netStats.wifiSsid  = line.slice(i + 1); break   // untrimmed: SSIDs can have spaces
+                        case "WIFI_SIGNAL": netStats.wifiSignal = parseInt(val) || 0; break
                     }
                 }
             }
@@ -204,10 +210,20 @@ ShellRoot {
     }
 
     // Network / VPN dropdown: one shared panel for all bars
-    NetworkPanel { id: networkPanel; net: netStats }
+    NetworkPanel { id: networkPanel; net: netStats; wifi: wifiPicker }
     IpcHandler {
         target: "network"
         function toggle(): void { networkPanel.toggle() }
+    }
+
+    // Wi-Fi network picker: floating window, opened from the NET panel's [ WI-FI ] button
+    //   qs ipc call wifi toggle   ->  on the focused monitor
+    WifiPicker { id: wifiPicker }
+    IpcHandler {
+        target: "wifi"
+        function toggle(): void {
+            wifiPicker.toggle(Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0])
+        }
     }
 
     // Calendar dropdown: one shared panel for all bars (opened from the clock)

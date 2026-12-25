@@ -12,6 +12,7 @@ PanelWindow {
     id: panel
     visible: false
     required property var net          // shared netStats from shell.qml
+    property var wifi: null            // shared WifiPicker from shell.qml (may be null)
     property real anchorX: 0           // screen-x of the button that opened this, set by Bar.openUnder()
 
     readonly property int pad: frame.glowSize       // room for the glow
@@ -113,6 +114,28 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: panel.net.linkUp ? (panel.net.linkIface + "  ·  " + panel.net.linkIp) : "NO DEFAULT ROUTE"
                     elide: Text.ElideRight
+                }
+                Rule {}
+
+                // ---- WI-FI (picker is its own floating window: WifiPicker.qml) ----
+                SectionHead {
+                    title: "WI-FI"
+                    value: panel.net.wifiUp ? panel.net.wifiSignal + "%" : "OFFLINE"
+                    valueColor: panel.net.wifiUp ? Theme.ok : Theme.dim
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    TermText {
+                        Layout.fillWidth: true
+                        text: panel.net.wifiUp ? panel.net.wifiSsid : "NOT CONNECTED"
+                        elide: Text.ElideRight
+                    }
+                    BracketButton {
+                        visible: panel.wifi !== null
+                        text: "NETWORKS"
+                        onClicked: { const s = panel.screen; panel.close(); panel.wifi.open(s) }
+                    }
                 }
                 Rule {}
 

@@ -28,3 +28,15 @@ else
     echo "VPN_IFACE=--"
     echo "VPN_IP=--"
 fi
+
+# Wi-Fi: SSID + signal of the access point we're on (-e no: SSID is last, may contain ':')
+wifi=$(nmcli -t -e no -f ACTIVE,SIGNAL,SSID device wifi list --rescan no 2>/dev/null | sed -n 's/^yes://p' | head -1)
+if [ -n "$wifi" ]; then
+    echo "WIFI_UP=1"
+    echo "WIFI_SIGNAL=${wifi%%:*}"
+    echo "WIFI_SSID=${wifi#*:}"
+else
+    echo "WIFI_UP=0"
+    echo "WIFI_SIGNAL=0"
+    echo "WIFI_SSID=--"
+fi
