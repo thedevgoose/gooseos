@@ -16,6 +16,7 @@ PanelWindow {
     property var network: null          // shared NetworkPanel (may be null)
     property var calendar: null         // shared CalendarPanel (may be null)
     property var notes: null            // shared NotesPanel (may be null)
+    property var discord: null          // shared DiscordMic (may be null)
     screen: modelData
 
     anchors { top: true; left: true; right: true }
@@ -87,10 +88,12 @@ PanelWindow {
     }
 
     // ---- Centre: callsign, centred on the screen ----
+    // ...unless the right-hand stats would overlap it; then it slides left to keep a gap.
     TermText {
         id: callsign
-        anchors.centerIn: parent
-        text: "GOOSE-01 // FLOCK COMMAND"
+        anchors.verticalCenter: parent.verticalCenter
+        x: Math.min((bar.width - width) / 2, rightRow.x - width - 24)
+        text: "FLOCK COMMAND"
         font.bold: true
         font.letterSpacing: Theme.body * 0.22
     }
@@ -112,6 +115,7 @@ PanelWindow {
     }
 
     RowLayout {
+        id: rightRow
         anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
         spacing: 8
 
@@ -140,6 +144,23 @@ PanelWindow {
             valueColor: bar.net.vpnUp ? Theme.ok : (bar.net.linkUp ? Theme.accent : Theme.warn)
             HoverHandler { cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: bar.openUnder(bar.network, netBtn) }
+        }
+        Divider {}
+
+        // Discord mic: left-click mute, right-click deafen. TX = you're talking.
+        Stat {
+            readonly property var d: bar.discord
+            readonly property bool ready: d?.status === "ready"
+            name: "MIC"
+            value: !d ? "--"
+                 : ready ? (d.deaf ? "DEAF" : d.mute ? "MUTED" : d.speaking ? "TX" : "LIVE")
+                 : ({ setup: "SETUP", auth: "AUTH?", error: "ERR" })[d.status] ?? "OFF"
+            valueColor: !ready ? (d?.status === "error" ? Theme.warn : Theme.dim)
+                      : (d.deaf || d.mute) ? Theme.warn
+                      : d.speaking ? Theme.accent : Theme.ok
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            TapHandler { acceptedButtons: Qt.LeftButton; onTapped: bar.discord?.toggleMute() }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: bar.discord?.toggleDeaf() }
         }
         Divider {}
 

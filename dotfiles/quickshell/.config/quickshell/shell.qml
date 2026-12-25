@@ -232,6 +232,15 @@ ShellRoot {
         function toggle(): void { notesPanel.toggle() }
     }
 
+    // Discord mic: shared by all bars (MIC button). Keybind-friendly:
+    //   qs ipc call discord toggleMute   /   qs ipc call discord toggleDeaf
+    DiscordMic { id: discordMic }
+    IpcHandler {
+        target: "discord"
+        function toggleMute(): void { discordMic.toggleMute() }
+        function toggleDeaf(): void { discordMic.toggleDeaf() }
+    }
+
     // App launcher: qs ipc call launcher toggle
     Launcher { id: launcherWin }
     IpcHandler {
@@ -242,6 +251,6 @@ ShellRoot {
     // One bar per monitor
     Variants {
         model: Quickshell.screens
-        Bar { stats: sysStats; net: netStats; audio: audioPanel; system: systemPanel; network: networkPanel; calendar: calendarPanel; notes: notesPanel }
+        Bar { stats: sysStats; net: netStats; audio: audioPanel; system: systemPanel; network: networkPanel; calendar: calendarPanel; notes: notesPanel; discord: discordMic }
     }
 }
