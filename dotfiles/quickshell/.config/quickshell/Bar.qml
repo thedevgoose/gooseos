@@ -93,7 +93,7 @@ PanelWindow {
         id: callsign
         anchors.verticalCenter: parent.verticalCenter
         x: Math.min((bar.width - width) / 2, rightRow.x - width - 24)
-        text: "FLOCK COMMAND"
+        text: " "
         font.bold: true
         font.letterSpacing: Theme.body * 0.22
     }
