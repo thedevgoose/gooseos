@@ -27,7 +27,7 @@ hl.monitor({
     output   = "",
     mode     = "preferred",
     position = "auto",
-    scale    = "auto",
+    scale    = "1",
 })
 
 -- Per-monitor layout written by nwg-displays (overrides the catch-all above)
@@ -84,6 +84,9 @@ local files       = "thunar"
 -- Or execute your favorite apps at launch like this:
 --
 hl.on("hyprland.start", function ()
+   -- Start on workspace 1 (the LG ultrawide when docked). Without this, focus lands on whichever
+   -- monitor came up first, which gets workspace 2 because 1 is pinned to the LG (see MONITORS).
+   hl.dispatch(hl.dsp.focus({ workspace = 1 }))
    hl.exec_cmd("hyprctl setcursor GooseOS 24")  -- make sure the GooseOS arrow is active (see ENVIRONMENT VARIABLES)
    hl.exec_cmd("nm-applet")
    -- VM ONLY: hyprpaper crashes in VMware, Quickshell draws the wallpaper there instead.

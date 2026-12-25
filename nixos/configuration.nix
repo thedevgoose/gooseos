@@ -166,7 +166,7 @@ in
   environment.systemPackages = with pkgs; [
     # Basics
     foot fastfetch discord neovim vim git curl tree vscodium firefox nodejs claude-code
-    pavucontrol google-chrome papirus-icon-theme obsidian
+    pavucontrol (google-chrome.override { commandLineArgs = "--force-device-scale-factor=0.8"; }) chromium papirus-icon-theme obsidian
 
     # VM ONLY: for ~/.config/hypr/vm-clipboard-sync.sh (host<->VM copy/paste)
     #xclip clipnotify
