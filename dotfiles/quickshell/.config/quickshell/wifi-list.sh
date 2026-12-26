@@ -4,8 +4,8 @@
 # Prints tab-separated lines:
 #   RADIO   <on|off>
 #   ACTIVE  <uuid of the active wifi connection, or empty>
-#   AP      <1|0 in use>  <1|0 saved profile>  <signal 0-100>  <security>  <ssid>
-# One AP line per access point; the panel merges duplicates (same SSID, several radios).
+#   AP      <1|0 in use>  <1|0 saved profile>  <signal 0-100>  <security>  <bssid>  <freq MHz>  <channel>  <ssid>
+# One AP line per radio (BSSID); the picker shows one row per radio when an SSID has several.
 
 [ "$1" = rescan ] && nmcli device wifi rescan >/dev/null 2>&1
 
@@ -24,14 +24,18 @@ for line in $(nmcli -t -f UUID,TYPE,ACTIVE connection show 2>/dev/null); do
 done
 printf 'ACTIVE\t%s\n' "$active"
 
-# -e no: no escaping. SSID is last, so everything after the third ':' is the SSID.
-nmcli -t -e no -f IN-USE,SIGNAL,SECURITY,SSID device wifi list --rescan no 2>/dev/null |
+# -e no: no escaping. BSSID is the only field with ':' before SSID and is always 17
+# chars (six hex pairs), so peel it off by count; SSID is last, so it keeps the rest.
+nmcli -t -e no -f IN-USE,BSSID,FREQ,CHAN,SIGNAL,SECURITY,SSID device wifi list --rescan no 2>/dev/null |
 while IFS= read -r line; do
     inuse=${line%%:*}; line=${line#*:}
+    bssid=$(printf '%s' "$line" | cut -c1-17); line=$(printf '%s' "$line" | cut -c19-)
+    freq=${line%%:*};   line=${line#*:}; freq=${freq%% *}
+    chan=${line%%:*};   line=${line#*:}
     signal=${line%%:*}; line=${line#*:}
     sec=${line%%:*};    ssid=${line#*:}
     [ -n "$ssid" ] || continue            # hidden network
     [ "$inuse" = "*" ] && inuse=1 || inuse=0
     printf '%s\n' "$saved" | grep -qxF -- "$ssid" && known=1 || known=0
-    printf 'AP\t%s\t%s\t%s\t%s\t%s\n' "$inuse" "$known" "$signal" "$sec" "$ssid"
+    printf 'AP\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$inuse" "$known" "$signal" "$sec" "$bssid" "$freq" "$chan" "$ssid"
 done

@@ -1,7 +1,9 @@
 // [ WI-FI // NETWORKS ] floating window, centred on the screen.
 // One shared instance lives in shell.qml; NetworkPanel's [ WI-FI ] button calls open(screen).
 // Also: qs ipc call wifi toggle
-// Click a network to expand it, then CONNECT / DISCONNECT / FORGET. Secured networks
+// An SSID broadcast by several radios (dual-band router, mesh nodes, or a same-named
+// neighbour) gets one row per radio, tagged with band + channel; CONNECT on such a row
+// tries only that radio. Click a network to expand it, then CONNECT / DISCONNECT / FORGET. Secured networks
 // with no saved profile ask for a password inline (Enter connects). Esc or clicking
 // elsewhere closes; a connect that's still running finishes and reports via notify-send.
 // Data: wifi-list.sh (scan + saved profiles), wifi-connect.sh (connect / forget).
@@ -18,14 +20,15 @@ PanelWindow {
 
     property bool radioOn: true
     property string activeUuid: ""
-    property var networks: []           // [{ ssid, signal, security, saved, inUse }], merged + sorted
+    property var networks: []           // [{ key, ssid, bssid, freq, chan, multi, signal, security, saved, inUse }], sorted
     property var _buf: []
 
-    property string selected: ""        // SSID of the expanded row
+    property string selected: ""        // key of the expanded row (ssid, or ssid|bssid for multi-radio SSIDs)
     property string pwFor: ""           // SSID that must show a password box even if saved (wrong/changed password)
     property string pwText: ""          // kept here so a list refresh doesn't wipe what you've typed
     property bool showPw: false
     property string busySsid: ""        // SSID being connected right now
+    property string busyKey: ""         // row key being connected right now
     property string status: ""
     property bool statusBad: false
     readonly property bool busy: actProc.running
@@ -65,21 +68,29 @@ PanelWindow {
                 const f = line.split("\t")
                 if (f[0] === "RADIO") win.radioOn = f[1] !== "off"
                 else if (f[0] === "ACTIVE") win.activeUuid = f[1] || ""
-                else if (f[0] === "AP" && f.length >= 6)
+                else if (f[0] === "AP" && f.length >= 9)
                     win._buf.push({ inUse: f[1] === "1", saved: f[2] === "1", signal: parseInt(f[3]) || 0,
-                                    security: f[4] === "--" ? "" : f[4], ssid: f.slice(5).join("\t") })
+                                    security: f[4] === "--" ? "" : f[4], bssid: f[5],
+                                    freq: parseInt(f[6]) || 0, chan: f[7], ssid: f.slice(8).join("\t") })
             }
         }
         onExited: {
-            // one row per SSID: strongest radio wins, in-use if any radio is
+            // group radios by SSID; a group with several radios becomes one row per radio,
+            // kept together, connected one first, then strongest
             const by = {}
-            for (const a of win._buf) {
-                const e = by[a.ssid]
-                if (!e) { by[a.ssid] = a; continue }
-                e.inUse = e.inUse || a.inUse
-                if (a.signal > e.signal) { e.signal = a.signal; e.security = a.security }
+            for (const a of win._buf) (by[a.ssid] = by[a.ssid] || []).push(a)
+            const order = (x, y) => (y.inUse - x.inUse) || (y.signal - x.signal)
+            const groups = Object.values(by).map(g => g.sort(order)).sort((x, y) => order(x[0], y[0]))
+            const rows = []
+            for (const g of groups) {
+                const multi = g.length > 1
+                for (const a of g) {
+                    a.multi = multi
+                    a.key = multi ? a.ssid + "|" + a.bssid : a.ssid
+                    rows.push(a)
+                }
             }
-            win.networks = Object.values(by).sort((x, y) => (y.inUse - x.inUse) || (y.signal - x.signal))
+            win.networks = rows
             win._buf = []
             if (win._pendingRefresh) { win._pendingRefresh = false; win.refresh(false) }
         }
@@ -92,30 +103,33 @@ PanelWindow {
     }
 
     // ---- actions (one at a time) ----
-    function run(cmd, env, busyName, msg) {
+    function band(freq) { return freq >= 5925 ? "6G" : freq >= 4900 ? "5G" : "2.4G" }
+    function run(cmd, env, n, msg) {   // n: the row being connected, or null
         if (actProc.running) return
         actProc.environment = env
         actProc.command = cmd
-        busySsid = busyName
+        busySsid = n ? n.ssid : ""
+        busyKey = n ? n.key : ""
         status = msg; statusBad = false
         actProc.running = true
     }
     function connect(n) {
         const pw = needsPassword(n) ? pwText : ""
         if (needsPassword(n) && pw.length < 8) { status = "PASSWORD MUST BE AT LEAST 8 CHARACTERS"; statusBad = true; return }
-        run(["sh", "-c", 'exec ~/.config/quickshell/wifi-connect.sh connect "$1"', "sh", n.ssid],
-            { WIFI_PSK: pw }, n.ssid, "CONNECTING TO " + n.ssid + "…")
+        const via = n.multi ? " (" + band(n.freq) + " CH " + n.chan + ")" : ""
+        run(["sh", "-c", 'exec ~/.config/quickshell/wifi-connect.sh connect "$1" "$2"', "sh", n.ssid, n.multi ? n.bssid : ""],
+            { WIFI_PSK: pw }, n, "CONNECTING TO " + n.ssid + via + "…")
     }
     function forget(n) {
         run(["sh", "-c", 'exec ~/.config/quickshell/wifi-connect.sh forget "$1"', "sh", n.ssid],
-            {}, "", "FORGETTING " + n.ssid + "…")
+            {}, null, "FORGETTING " + n.ssid + "…")
     }
     function disconnect(n) {
         if (!activeUuid) return
-        run(["nmcli", "connection", "down", activeUuid], {}, "", "DISCONNECTED FROM " + n.ssid)
+        run(["nmcli", "connection", "down", activeUuid], {}, null, "DISCONNECTED FROM " + n.ssid)
     }
     function setRadio(on) {
-        run(["nmcli", "radio", "wifi", on ? "on" : "off"], {}, "", on ? "WI-FI ON · SCANNING…" : "WI-FI OFF")
+        run(["nmcli", "radio", "wifi", on ? "on" : "off"], {}, null, on ? "WI-FI ON · SCANNING…" : "WI-FI OFF")
         if (on) rescanAfterRadio.start()
     }
     Timer { id: rescanAfterRadio; interval: 3000; onTriggered: win.refresh(true) }
@@ -127,17 +141,17 @@ PanelWindow {
                 const t = line.indexOf("\t")
                 if (t < 0) return
                 const kind = line.slice(0, t), msg = line.slice(t + 1)
-                const ssid = win.busySsid
+                const ssid = win.busySsid, key = win.busyKey
                 win.status = msg.toUpperCase()
                 win.statusBad = kind !== "OK"
                 if (kind === "OK") { win.selected = ""; win.pwFor = "" }
-                else if (kind === "NEEDPW" && ssid) { win.pwFor = ssid; win.selected = ssid }
+                else if (kind === "NEEDPW" && ssid) { win.pwFor = ssid; win.selected = key }
                 if (!win.visible && ssid)
                     Quickshell.execDetached(["notify-send", "-a", "Network",
                         kind === "OK" ? "Wi-Fi connected" : "Wi-Fi connection failed", msg])
             }
         }
-        onExited: { win.busySsid = ""; win.refresh(false) }
+        onExited: { win.busySsid = ""; win.busyKey = ""; win.refresh(false) }
     }
 
     // ---- window ----
@@ -272,8 +286,8 @@ PanelWindow {
                                 id: row
                                 required property var modelData
                                 readonly property var n: modelData
-                                readonly property bool open: win.selected === n.ssid
-                                readonly property bool connecting: win.busySsid === n.ssid
+                                readonly property bool open: win.selected === n.key
+                                readonly property bool connecting: win.busyKey === n.key
                                 readonly property bool askPw: win.needsPassword(n)
                                 Layout.fillWidth: true
                                 implicitHeight: 22 + (open ? detail.implicitHeight + 8 : 0)
@@ -287,7 +301,7 @@ PanelWindow {
                                     anchors { left: parent.left; right: parent.right; top: parent.top }
                                     height: 22
                                     HoverHandler { id: hov; cursorShape: Qt.PointingHandCursor }
-                                    TapHandler { onTapped: win.selected = row.open ? "" : row.n.ssid }
+                                    TapHandler { onTapped: win.selected = row.open ? "" : row.n.key }
 
                                     RowLayout {
                                         anchors { fill: parent; leftMargin: 4; rightMargin: 6 }
@@ -298,6 +312,12 @@ PanelWindow {
                                             color: row.n.inUse ? Theme.bg : Theme.accent
                                             font.bold: row.n.inUse
                                             elide: Text.ElideRight
+                                        }
+                                        TermText {
+                                            visible: row.n.multi
+                                            text: win.band(row.n.freq) + " CH" + row.n.chan
+                                            label: true
+                                            color: row.n.inUse ? Theme.bg : Theme.ok
                                         }
                                         TermText {
                                             visible: row.connecting || row.n.saved
@@ -327,6 +347,13 @@ PanelWindow {
                                     anchors { left: parent.left; right: parent.right; top: head.bottom; leftMargin: 8; rightMargin: 8 }
                                     spacing: 6
 
+                                    TermText {
+                                        visible: row.n.multi
+                                        Layout.fillWidth: true
+                                        text: "RADIO " + row.n.bssid + " · " + row.n.freq + " MHZ · ONE OF SEVERAL BROADCASTING THIS NAME"
+                                        label: true; color: row.n.inUse ? Theme.bg : Theme.dim
+                                        wrapMode: Text.WordWrap
+                                    }
                                     TermText {
                                         visible: row.n.security === "" && !row.n.inUse
                                         text: "UNENCRYPTED · TRAFFIC IS VISIBLE TO OTHERS"

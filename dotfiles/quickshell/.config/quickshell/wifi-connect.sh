@@ -1,6 +1,8 @@
 #!/bin/sh
 # Connect to / forget a Wi-Fi network for WifiPicker.qml.
-#   wifi-connect.sh connect <ssid>      password (if any) comes from $WIFI_PSK
+#   wifi-connect.sh connect <ssid> [bssid]   password (if any) comes from $WIFI_PSK
+#       With a BSSID, only that radio is tried for this attempt; the saved profile is
+#       left unpinned so it can still roam between radios later.
 #   wifi-connect.sh forget  <ssid>
 # Prints one result line and exits 0 on success:
 #   OK      <message>
@@ -9,7 +11,7 @@
 # A profile created by a failed first attempt is deleted, so a typo doesn't leave
 # a broken saved network behind.
 
-action=$1; ssid=$2
+action=$1; ssid=$2; bssid=$3
 pw=$WIFI_PSK; unset WIFI_PSK
 
 # UUID of the saved profile whose SSID matches (first one), if any
@@ -28,7 +30,11 @@ result() {  # <rc> <nmcli output>
     fi
     case "$msg" in
         *[Ss]ecrets*|*[Pp]assword*|*802-11-wireless-security*|*psk*)
-            printf 'NEEDPW\t%s\n' "${pw:+Wrong password? }$msg" ;;
+            if [ -n "$bssid" ]; then
+                printf 'NEEDPW\t%s\n' "Radio $bssid rejected the password. Try another radio? $msg"
+            else
+                printf 'NEEDPW\t%s\n' "${pw:+Wrong password? }$msg"
+            fi ;;
         *) printf 'ERR\t%s\n' "${msg:-connection failed}" ;;
     esac
     exit 1
@@ -49,16 +55,22 @@ forget)
 connect)
     if [ -n "$uuid" ]; then
         [ -n "$pw" ] && nmcli connection modify "$uuid" wifi-sec.psk "$pw" 2>/dev/null
-        out=$(nmcli -w 45 connection up "$uuid" 2>&1); rc=$?
-    else
-        if [ -n "$pw" ]; then
-            out=$(nmcli -w 45 device wifi connect "$ssid" password "$pw" 2>&1); rc=$?
+        if [ -n "$bssid" ]; then
+            out=$(nmcli -w 45 connection up "$uuid" ap "$bssid" 2>&1); rc=$?
         else
-            out=$(nmcli -w 45 device wifi connect "$ssid" 2>&1); rc=$?
+            out=$(nmcli -w 45 connection up "$uuid" 2>&1); rc=$?
         fi
+    else
+        set -- device wifi connect "$ssid"
+        [ -n "$pw" ] && set -- "$@" password "$pw"
+        [ -n "$bssid" ] && set -- "$@" bssid "$bssid"
+        out=$(nmcli -w 45 "$@" 2>&1); rc=$?
+        new=$(find_uuid)
         if [ $rc -ne 0 ]; then
-            new=$(find_uuid)
             [ -n "$new" ] && nmcli connection delete "$new" >/dev/null 2>&1
+        elif [ -n "$bssid" ] && [ -n "$new" ]; then
+            # "bssid" pins the new profile to that radio; unpin it (the current link stays up)
+            nmcli connection modify "$new" 802-11-wireless.bssid "" >/dev/null 2>&1
         fi
     fi
     result $rc "$out"
