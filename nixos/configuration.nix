@@ -198,7 +198,13 @@ in
     ]))
     uv pipx
   ];
-
+    
+    programs.steam = {
+      enable = true;
+      remotePlay.openFirewall = true; # Optional: Steam Remote Play
+      dedicatedServer.openFirewall = true; # Optional: Source Dedicated Server
+      localNetworkGameTransfers.openFirewall = true; # Optional: LAN transfers
+    };
   services.openssh.enable = true;
 
   system.stateVersion = "26.05";
